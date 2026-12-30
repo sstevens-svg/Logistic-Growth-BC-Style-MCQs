@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Calc BC: Logistic Growth Challenge</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Patrick Hand for subtle chalkboard accents -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- KaTeX for crisp math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --board-bg: #1B4332;
+            --board-dark: #143326;
+            --board-card: #214E3A;
+            --board-border: #3B7A5E;
+            --accent-mint: #74C69D;
+            --accent-gold: #F4D35E;
+            --accent-coral: #F28482;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--board-bg);
+            color: #FFFFFF;
+            /* Subtle chalkboard radial texture */
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.03) 0%, transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(0, 0, 0, 0.15) 0%, transparent 50%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Ensure KaTeX renders in crisp white */
+        .katex, .katex * {
+            color: inherit !important;
+        }
+        .katex-display {
+            margin: 0.75em 0 !important;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding-bottom: 4px;
+        }
+
+        /* Chalkboard card styling */
+        .chalk-card {
+            background-color: var(--board-card);
+            border: 2px solid var(--board-border);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Option buttons */
+        .option-btn {
+            background-color: rgba(20, 51, 38, 0.75);
+            border: 2px solid rgba(116, 198, 157, 0.35);
+            transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: rgba(45, 106, 79, 0.9);
+            border-color: #95D5B2;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0px);
+        }
+
+        .option-btn.correct {
+            background-color: #2D6A4F !important;
+            border-color: #95D5B2 !important;
+            box-shadow: 0 0 0 3px rgba(149, 213, 178, 0.35), 0 0 24px rgba(116, 198, 157, 0.45);
+            animation: correctPulse 0.6s ease-out;
+        }
+
+        .option-btn.incorrect {
+            background-color: rgba(139, 44, 44, 0.65) !important;
+            border-color: var(--accent-coral) !important;
+            box-shadow: 0 0 0 2px rgba(242, 132, 130, 0.25);
+            animation: subtleShake 0.35s ease-in-out;
+        }
+
+        .option-btn.dimmed {
+            opacity: 0.55;
+        }
+
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes subtleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeSlideUp 0.35s ease-out forwards;
+        }
+
+        /* Primary button */
+        .btn-primary {
+            background: linear-gradient(180deg, #52B788 0%, #40916C 100%);
+            border: 2px solid #95D5B2;
+            color: #FFFFFF;
+            box-shadow: 0 6px 0 #143326, 0 10px 20px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 7px 0 #143326, 0 12px 24px rgba(0,0,0,0.35);
+        }
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #143326, 0 4px 10px rgba(0,0,0,0.25);
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Progress Bar */
+        .progress-track {
+            background-color: #143326;
+            border: 1px solid rgba(116, 198, 157, 0.3);
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #52B788, #95D5B2);
+            transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+    <!-- Full-screen canvas for subtle confetti celebration -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Main Container -->
+    <div class="w-full max-w-3xl mx-auto relative z-10">
+
+        <!-- Top Utility Bar -->
+        <header class="flex items-center justify-between mb-4 px-1">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#2D6A4F] border border-[#74C69D] flex items-center justify-center text-white font-bold shadow-md">
+                    <span class="text-sm tracking-tight">∫</span>
+                </div>
+                <span class="font-bold tracking-wide text-white/95 text-sm sm:text-base hidden sm:inline">AP Calc BC • Unit 7</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- Live Score Pill (shown during game) -->
+                <div id="header-score" class="hidden px-3.5 py-1.5 rounded-full bg-[#143326] border border-[#3B7A5E] text-sm font-semibold text-white flex items-center gap-1.5 shadow-inner">
+                    <span class="text-[#74C69D]">Score:</span>
+                    <span id="score-value">0</span>
+                    <span class="text-white/60">/</span>
+                    <span id="score-total">10</span>
+                </div>
+
+                <!-- Sound Mute/Unmute Toggle -->
+                <button id="mute-btn" type="button" aria-label="Toggle Sound" class="px-3 py-1.5 rounded-full bg-[#143326] hover:bg-[#2D6A4F] border border-[#3B7A5E] text-white text-sm font-medium flex items-center gap-1.5 transition cursor-pointer shadow-sm">
+                    <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#95D5B2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                    </svg>
+                    <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#F28482] hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                    </svg>
+                    <span id="mute-label" class="hidden sm:inline">Sound On</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== WELCOME SCREEN ==================== -->
+        <section id="welcome-screen" class="chalk-card rounded-3xl p-6 sm:p-10 text-center animate-in">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#143326] border border-[#52B788]/50 text-[#95D5B2] text-xs sm:text-sm font-semibold uppercase tracking-wider mb-5">
+                Differential Equations Practice
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight">
+                AP Calc BC:<br>
+                <span class="text-[#95D5B2]">Logistic Growth Challenge</span>
+            </h1>
+
+            <p class="text-white/90 text-base sm:text-lg max-w-xl mx-auto mb-6 leading-relaxed">
+                Test your mastery of logistic differential equations with <strong>10 AP-style multiple-choice questions</strong> covering carrying capacity, maximum growth rates, inflection points, limits, and explicit solutions.
+            </p>
+
+            <!-- Formula Preview Box -->
+            <div class="bg-[#143326]/90 border border-[#3B7A5E] rounded-2xl p-4 sm:p-5 max-w-md mx-auto mb-8 text-white">
+                <div class="text-xs uppercase tracking-widest text-[#95D5B2] font-semibold mb-1">Key Model</div>
+                <div class="text-lg sm:text-xl">
+                    $$\frac{dP}{dt} = kP\left(1 - \frac{P}{L}\right)$$
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto mb-8 text-sm">
+                <div class="bg-[#143326]/60 border border-[#3B7A5E]/60 rounded-xl p-3">
+                    <div class="font-bold text-[#95D5B2]">10 Questions</div>
+                    <div class="text-white/80 text-xs mt-0.5">AP Exam Style</div>
+                </div>
+                <div class="bg-[#143326]/60 border border-[#3B7A5E]/60 rounded-xl p-3">
+                    <div class="font-bold text-[#95D5B2]">Step-by-Step</div>
+                    <div class="text-white/80 text-xs mt-0.5">Full Explanations</div>
+                </div>
+                <div class="bg-[#143326]/60 border border-[#3B7A5E]/60 rounded-xl p-3">
+                    <div class="font-bold text-[#95D5B2]">Audio Feedback</div>
+                    <div class="text-white/80 text-xs mt-0.5">Fun Chimes &amp; FX</div>
+                </div>
+            </div>
+
+            <button id="start-btn" type="button" class="btn-primary rounded-2xl px-10 py-4 text-lg font-bold tracking-wide cursor-pointer">
+                Start Game →
+            </button>
+        </section>
+
+        <!-- ==================== QUIZ SCREEN ==================== -->
+        <section id="quiz-screen" class="hidden chalk-card rounded-3xl p-5 sm:p-8">
+            <!-- Progress Bar & Question Counter -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between text-sm font-semibold mb-2">
+                    <span id="question-counter" class="text-[#95D5B2]">Question 1 of 10</span>
+                    <span id="question-topic" class="text-white/75 text-xs uppercase tracking-wider bg-[#143326] px-2.5 py-1 rounded-full border border-[#3B7A5E]/60">Topic</span>
+                </div>
+                <div class="w-full h-3 rounded-full progress-track overflow-hidden">
+                    <div id="progress-bar" class="progress-fill h-full rounded-full" style="width: 10%;"></div>
+                </div>
+            </div>
+
+            <!-- Question Stem -->
+            <div id="question-container" class="mb-6">
+                <div id="question-text" class="text-lg sm:text-xl font-medium text-white leading-relaxed">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+
+            <!-- Answer Options Grid -->
+            <div id="options-container" class="grid grid-cols-1 gap-3 mb-6">
+                <!-- Injected by JS -->
+            </div>
+
+            <!-- Feedback & Explanation Box -->
+            <div id="explanation-box" class="hidden rounded-2xl p-5 border-2 animate-in mb-5">
+                <div class="flex items-center gap-2 font-bold text-lg mb-2" id="feedback-header">
+                    <!-- Correct / Incorrect label -->
+                </div>
+                <div id="explanation-text" class="text-white/95 text-sm sm:text-base leading-relaxed">
+                    <!-- Step-by-step math explanation -->
+                </div>
+            </div>
+
+            <!-- Next Button Row -->
+            <div class="flex justify-end">
+                <button id="next-btn" type="button" class="hidden btn-primary rounded-2xl px-7 py-3 text-base font-bold cursor-pointer">
+                    Next Question →
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== RESULTS SCREEN ==================== -->
+        <section id="results-screen" class="hidden chalk-card rounded-3xl p-6 sm:p-10 text-center">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#143326] border border-[#52B788]/50 text-[#95D5B2] text-xs font-semibold uppercase tracking-wider mb-4">
+                Challenge Complete
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-2" id="results-title">
+                Awesome Work!
+            </h2>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 my-6">
+                <div class="bg-[#143326] border-2 border-[#52B788] rounded-2xl px-8 py-5 min-w-[180px]">
+                    <div class="text-xs uppercase tracking-widest text-[#95D5B2] font-semibold mb-1">Final Score</div>
+                    <div class="text-4xl sm:text-5xl font-extrabold text-white">
+                        <span id="final-score">0</span><span class="text-2xl text-white/60">/10</span>
+                    </div>
+                </div>
+                <div class="bg-[#143326] border-2 border-[#3B7A5E] rounded-2xl px-8 py-5 min-w-[180px]">
+                    <div class="text-xs uppercase tracking-widest text-[#95D5B2] font-semibold mb-1">Accuracy</div>
+                    <div class="text-4xl sm:text-5xl font-extrabold text-[#F4D35E]" id="final-percent">0%</div>
+                </div>
+            </div>
+
+            <p id="results-message" class="text-white/90 text-base sm:text-lg max-w-xl mx-auto mb-8 leading-relaxed">
+                <!-- AP-exam themed message -->
+            </p>
+
+            <!-- Missed Questions Review -->
+            <div id="review-section" class="text-left mb-8 hidden">
+                <h3 class="text-lg font-bold text-[#95D5B2] mb-3 border-b border-[#3B7A5E] pb-2">
+                    Quick Review: Questions to Revisit
+                </h3>
+                <div id="review-list" class="space-y-3">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+
+            <button id="restart-btn" type="button" class="btn-primary rounded-2xl px-10 py-4 text-lg font-bold cursor-pointer">
+                Play Again ↻
+            </button>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-white/50 text-xs mt-5">
+            AP Calculus BC • Logistic Growth Multiple-Choice Practice
+        </footer>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. QUESTION BANK (10 Verified AP Calc BC Logistic Questions)
+           ========================================================= */
+        const questions = [
+            {
+                topic: "Carrying Capacity",
+                question: "A population $P(t)$ of deer in a forest satisfies the logistic differential equation $$\\frac{dP}{dt} = 0.08P\\left(1 - \\frac{P}{650}\\right)$$ where $t$ is measured in years. What is the carrying capacity of the forest?",
+                options: [
+                    "$0.08$",
+                    "$325$",
+                    "$650$",
+                    "$52$"
+                ],
+                correctIndex: 2,
+                explanation: "The standard logistic differential equation is $\\frac{dP}{dt} = kP\\left(1 - \\frac{P}{L}\\right)$, where $L$ is the carrying capacity. Comparing the given equation to this form gives $L = 650$."
+            },
+            {
+                topic: "Fastest Growth Rate",
+                question: "The number of bacteria $P(t)$ in a petri dish grows according to the logistic model $$\\frac{dP}{dt} = 0.4P\\left(1 - \\frac{P}{1200}\\right)$$ for $P(0) = 150$. At what population $P$ is the bacteria growing the fastest?",
+                options: [
+                    "$P = 150$",
+                    "$P = 480$",
+                    "$P = 600$",
+                    "$P = 1200$"
+                ],
+                correctIndex: 2,
+                explanation: "For any logistic growth model with carrying capacity $L$, the growth rate $\\frac{dP}{dt}$ is a downward-opening parabola in terms of $P$ and reaches its maximum at $P = \\frac{L}{2}$. Here $L = 1200$, so the population grows fastest when $P = \\frac{1200}{2} = 600$."
+            },
+            {
+                topic: "Factored Form",
+                question: "A rumor spreads through a high school of $P$ students according to $$\\frac{dP}{dt} = 0.002P(800 - P)$$ where $t$ is measured in hours. What is the carrying capacity $L$ and the maximum possible rate of spread of the rumor?",
+                options: [
+                    "$L = 800$ students; max rate $= 320$ students/hour",
+                    "$L = 800$ students; max rate $= 640$ students/hour",
+                    "$L = 400$ students; max rate $= 320$ students/hour",
+                    "$L = 800$ students; max rate $= 1.6$ students/hour"
+                ],
+                correctIndex: 0,
+                explanation: "In the factored form $\\frac{dP}{dt} = kP(L - P)$, the nonzero equilibrium is $L = 800$. The maximum rate occurs at $P = \\frac{L}{2} = 400$. Substituting $P = 400$ gives $\\left.\\frac{dP}{dt}\\right|_{P=400} = 0.002(400)(800 - 400) = 0.002(160000) = 320$ students/hour."
+            },
+            {
+                topic: "Long-Term Limit (P₀ > L)",
+                question: "A fish population $P(t)$ satisfies $$\\frac{dP}{dt} = 0.25P\\left(1 - \\frac{P}{500}\\right).$$ If the initial population is $P(0) = 720$, what is $\\lim_{t \\to \\infty} P(t)$?",
+                options: [
+                    "$0$",
+                    "$250$",
+                    "$500$",
+                    "$720$"
+                ],
+                correctIndex: 2,
+                explanation: "Because $P(0) = 720 > 500$, we have $\\frac{dP}{dt} < 0$, so the population decreases monotonically toward the stable equilibrium (carrying capacity) $L = 500$. Thus, $\\lim_{t \\to \\infty} P(t) = 500$."
+            },
+            {
+                topic: "Concavity & Inflection Point",
+                question: "A population $P(t)$ satisfies the logistic differential equation $$\\frac{dP}{dt} = 0.001P(1000 - P)$$ with initial condition $P(0) = 200$. For which values of $P$ is the solution curve $P(t)$ both <em>increasing</em> and <em>concave up</em>?",
+                options: [
+                    "$0 < P < 500$",
+                    "$200 < P < 500$",
+                    "$500 < P < 1000$",
+                    "$0 < P < 1000$"
+                ],
+                correctIndex: 1,
+                explanation: "The curve is increasing when $0 < P < 1000$ and concave up when $\\frac{d^2P}{dt^2} > 0$, which happens when $P$ is below the inflection point $\\frac{L}{2} = 500$. Since the population starts at $P(0) = 200$ and increases, it is both increasing and concave up for $200 < P < 500$."
+            },
+            {
+                topic: "Evaluating dP/dt",
+                question: "A population of squirrels is modeled by $$\\frac{dP}{dt} = 0.5P\\left(1 - \\frac{P}{400}\\right).$$ At the moment when the population is $P = 100$, what is the rate of change $\\frac{dP}{dt}$?",
+                options: [
+                    "$25$",
+                    "$37.5$",
+                    "$50$",
+                    "$75$"
+                ],
+                correctIndex: 1,
+                explanation: "Substitute $P = 100$ directly into the differential equation: $$\\frac{dP}{dt} = 0.5(100)\\left(1 - \\frac{100}{400}\\right) = 50(1 - 0.25) = 50(0.75) = 37.5.$$"
+            },
+            {
+                topic: "Solving for k",
+                question: "A population $P(t)$ follows the logistic differential equation $$\\frac{dP}{dt} = kP\\left(1 - \\frac{P}{800}\\right).$$ When $P = 400$, the population is increasing at a rate of $60$ individuals per year. What is the value of the constant $k$?",
+                options: [
+                    "$0.15$",
+                    "$0.20$",
+                    "$0.30$",
+                    "$0.60$"
+                ],
+                correctIndex: 2,
+                explanation: "Substitute $P = 400$ and $\\frac{dP}{dt} = 60$: $$60 = k(400)\\left(1 - \\frac{400}{800}\\right) = k(400)(0.5) = 200k.$$ Dividing both sides by $200$ yields $k = \\frac{60}{200} = 0.30$."
+            },
+            {
+                topic: "Explicit Solution",
+                question: "The solution to a logistic differential equation is given by $$P(t) = \\frac{900}{1 + 8e^{-0.5t}}, \\quad t \\ge 0.$$ What are the initial population $P(0)$ and the carrying capacity $L$?",
+                options: [
+                    "$P(0) = 100$ and $L = 900$",
+                    "$P(0) = 112.5$ and $L = 900$",
+                    "$P(0) = 100$ and $L = 112.5$",
+                    "$P(0) = 900$ and $L = 8$"
+                ],
+                correctIndex: 0,
+                explanation: "For $P(t) = \\frac{L}{1 + Ce^{-kt}}$, the carrying capacity is found as $t \\to \\infty$: since $e^{-0.5t} \\to 0$, $L = \\frac{900}{1 + 0} = 900$. At $t = 0$, $P(0) = \\frac{900}{1 + 8e^0} = \\frac{900}{9} = 100$."
+            },
+            {
+                topic: "Comparing Growth Rates",
+                question: "A population $P(t)$ satisfies the logistic model $$\\frac{dP}{dt} = kP(1000 - P)$$ for a positive constant $k$. Which of the following populations has the <strong>greatest</strong> instantaneous growth rate $\\frac{dP}{dt}$?",
+                options: [
+                    "$P = 150$",
+                    "$P = 300$",
+                    "$P = 600$",
+                    "$P = 850$"
+                ],
+                correctIndex: 2,
+                explanation: "The rate $\\frac{dP}{dt} = kP(1000 - P)$ is symmetric around its maximum at $P = 500$. The closer $P$ is to $500$, the greater the growth rate. Of the choices, $|600 - 500| = 100$ is the smallest distance to $500$, so $P = 600$ gives the greatest growth rate."
+            },
+            {
+                topic: "Second Derivative & Limit",
+                question: "If $P(t)$ is the solution to the logistic differential equation $$\\frac{dP}{dt} = 0.3P\\left(1 - \\frac{P}{400}\\right)$$ with $P(0) = 50$, what is $\\lim_{t \\to \\infty} \\frac{dP}{dt}$?",
+                options: [
+                    "$0$",
+                    "$30$",
+                    "$200$",
+                    "$400$"
+                ],
+                correctIndex: 0,
+                explanation: "As $t \\to \\infty$, the population approaches its carrying capacity: $\\lim_{t \\to \\infty} P(t) = 400$. Therefore, $$\\lim_{t \\to \\infty} \\frac{dP}{dt} = 0.3(400)\\left(1 - \\frac{400}{400}\\right) = 120(0) = 0.$$ The graph levels off horizontally."
+            }
+        ];
+
+        /* =========================================================
+           2. WEB AUDIO API SOUND EFFECTS (No External Files)
+           ========================================================= */
+        let audioCtx = null;
+        let isMuted = false;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playCorrectSound() {
+            if (isMuted) return;
+            ensureAudioContext();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            // Cheerful ascending major triad arpeggio + sparkle octave (C5 -> E5 -> G5 -> C6)
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + i * 0.075);
+
+                gain.gain.setValueAtTime(0.001, now + i * 0.075);
+                gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.075 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.35);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + i * 0.075);
+                osc.stop(now + i * 0.075 + 0.38);
+            });
+        }
+
+        function playIncorrectSound() {
+            if (isMuted) return;
+            ensureAudioContext();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            // Subtle, gentle descending two-note tone (E4 -> C#4)
+            const notes = [329.63, 277.18];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.14);
+
+                gain.gain.setValueAtTime(0.001, now + i * 0.14);
+                gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.14 + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + i * 0.14);
+                osc.stop(now + i * 0.14 + 0.28);
+            });
+        }
+
+        /* =========================================================
+           3. SUBTLE CONFETTI CELEBRATION
+           ========================================================= */
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const ctx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function triggerConfetti() {
+            const colors = ['#95D5B2', '#52B788', '#F4D35E', '#FFFFFF', '#74C69D'];
+            const originX = window.innerWidth / 2;
+            const originY = window.innerHeight * 0.35;
+
+            for (let i = 0; i < 42; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 6;
+                confettiParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3.5,
+                    size: 5 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 10,
+                    life: 1.0,
+                    decay: 0.015 + Math.random() * 0.012
+                });
+            }
+
+            if (!confettiAnimId) {
+                animateConfetti();
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles = confettiParticles.filter(p => p.life > 0);
+
+            for (const p of confettiParticles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.22; // gentle gravity
+                p.rotation += p.rotSpeed;
+                p.life -= p.decay;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+            }
+
+            if (confettiParticles.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                confettiAnimId = null;
+                ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        /* =========================================================
+           4. GAME STATE & DOM ELEMENTS
+           ========================================================= */
+        let currentIndex = 0;
+        let score = 0;
+        let missedQuestions = [];
+        let answered = false;
+
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const headerScore = document.getElementById('header-score');
+        const scoreValueEl = document.getElementById('score-value');
+        const questionCounterEl = document.getElementById('question-counter');
+        const questionTopicEl = document.getElementById('question-topic');
+        const progressBarEl = document.getElementById('progress-bar');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const explanationBox = document.getElementById('explanation-box');
+        const feedbackHeader = document.getElementById('feedback-header');
+        const explanationText = document.getElementById('explanation-text');
+        const nextBtn = document.getElementById('next-btn');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const muteBtn = document.getElementById('mute-btn');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+        const muteLabel = document.getElementById('mute-label');
+
+        const optionLetters = ['A', 'B', 'C', 'D'];
+
+        function renderMath(el) {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(el, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        /* =========================================================
+           5. GAME FLOW FUNCTIONS
+           ========================================================= */
+        function startGame() {
+            ensureAudioContext();
+            currentIndex = 0;
+            score = 0;
+            missedQuestions = [];
+            scoreValueEl.textContent = '0';
+
+            welcomeScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            headerScore.classList.remove('hidden');
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = questions[currentIndex];
+
+            questionCounterEl.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+            questionTopicEl.textContent = q.topic;
+            progressBarEl.style.width = `${((currentIndex + 1) / questions.length) * 100}%`;
+
+            questionTextEl.innerHTML = q.question;
+            optionsContainer.innerHTML = '';
+            explanationBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-btn w-full text-left rounded-2xl p-4 flex items-center gap-4 text-white text-base sm:text-lg font-medium cursor-pointer';
+                btn.innerHTML = `
+                    <span class="w-9 h-9 shrink-0 rounded-xl bg-[#2D6A4F] border border-[#74C69D]/60 flex items-center justify-center font-bold text-sm text-white">
+                        ${optionLetters[idx]}
+                    </span>
+                    <span class="flex-1 leading-snug">${optText}</span>
+                `;
+                btn.addEventListener('click', () => selectOption(idx, btn));
+                optionsContainer.appendChild(btn);
+            });
+
+            renderMath(quizScreen);
+        }
+
+        function selectOption(selectedIdx, selectedBtn) {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentIndex];
+            const buttons = optionsContainer.querySelectorAll('button');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('cursor-pointer');
+                btn.classList.add('cursor-default');
+
+                if (idx === q.correctIndex) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIdx && selectedIdx !== q.correctIndex) {
+                    btn.classList.add('incorrect');
+                } else {
+                    btn.classList.add('dimmed');
+                }
+            });
+
+            const isCorrect = selectedIdx === q.correctIndex;
+            if (isCorrect) {
+                score++;
+                scoreValueEl.textContent = score;
+                playCorrectSound();
+                triggerConfetti();
+
+                explanationBox.className = 'rounded-2xl p-5 border-2 border-[#74C69D] bg-[#143326]/90 animate-in mb-5';
+                feedbackHeader.innerHTML = `<span class="text-[#95D5B2]">✓ Correct!</span>`;
+            } else {
+                playIncorrectSound();
+                missedQuestions.push({
+                    number: currentIndex + 1,
+                    topic: q.topic,
+                    question: q.question,
+                    correctAnswer: `${optionLetters[q.correctIndex]}. ${q.options[q.correctIndex]}`,
+                    explanation: q.explanation
+                });
+
+                explanationBox.className = 'rounded-2xl p-5 border-2 border-[#F28482]/80 bg-[#143326]/90 animate-in mb-5';
+                feedbackHeader.innerHTML = `<span class="text-[#F28482]">✗ Not quite — Correct Answer is ${optionLetters[q.correctIndex]}</span>`;
+            }
+
+            explanationText.innerHTML = q.explanation;
+            explanationBox.classList.remove('hidden');
+
+            nextBtn.textContent = currentIndex === questions.length - 1 ? 'See Results →' : 'Next Question →';
+            nextBtn.classList.remove('hidden');
+
+            renderMath(explanationBox);
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            headerScore.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+
+            const percent = Math.round((score / questions.length) * 100);
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-percent').textContent = `${percent}%`;
+
+            const titleEl = document.getElementById('results-title');
+            const msgEl = document.getElementById('results-message');
+
+            if (score === 10) {
+                titleEl.textContent = "Perfect 5/5 Energy! 🎉";
+                msgEl.textContent = "Flawless victory! You have reached carrying capacity in your logistic growth mastery. The AP Calculus BC graders would be proud.";
+                triggerConfetti();
+                playCorrectSound();
+            } else if (score >= 8) {
+                titleEl.textContent = "AP Exam Ready! ⭐";
+                msgEl.textContent = "Outstanding job! Your growth rate is steep and you clearly know your carrying capacities, inflection points, and limits.";
+                triggerConfetti();
+            } else if (score >= 6) {
+                titleEl.textContent = "Solid Progress! 📈";
+                msgEl.textContent = "You're past the inflection point and heading straight toward mastery! Review the missed questions below to lock in those easy AP points.";
+            } else {
+                titleEl.textContent = "Keep Growing! 🌱";
+                msgEl.textContent = "Every logistic curve starts slow before accelerating rapidly! Review the explanations below and try another round.";
+            }
+
+            const reviewSection = document.getElementById('review-section');
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = '';
+
+            if (missedQuestions.length > 0) {
+                reviewSection.classList.remove('hidden');
+                missedQuestions.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-[#143326]/90 border border-[#3B7A5E] rounded-2xl p-4';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between text-xs text-[#95D5B2] font-semibold uppercase tracking-wider mb-1">
+                            <span>Question ${item.number} • ${item.topic}</span>
+                        </div>
+                        <div class="text-white/95 text-sm font-medium mb-2">Correct Answer: <span class="text-[#F4D35E] font-bold">${item.correctAnswer}</span></div>
+                        <div class="text-white/80 text-xs sm:text-sm leading-relaxed">${item.explanation}</div>
+                    `;
+                    reviewList.appendChild(card);
+                });
+                renderMath(reviewList);
+            } else {
+                reviewSection.classList.add('hidden');
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            iconSoundOn.classList.toggle('hidden', isMuted);
+            iconSoundOff.classList.toggle('hidden', !isMuted);
+            muteLabel.textContent = isMuted ? 'Muted' : 'Sound On';
+        }
+
+        /* =========================================================
+           6. EVENT LISTENERS & INITIAL MATH RENDER
+           ========================================================= */
+        startBtn.addEventListener('click', startGame);
+        nextBtn.addEventListener('click', nextQuestion);
+        restartBtn.addEventListener('click', startGame);
+        muteBtn.addEventListener('click', toggleMute);
+
+        window.addEventListener('load', () => {
+            renderMath(welcomeScreen);
+        });
+    </script>
+</body>
+</html>
